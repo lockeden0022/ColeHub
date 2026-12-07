@@ -18,7 +18,16 @@
       "iconURL": "https://raw.githubusercontent.com/lockeden0022/ColeHub/main/iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
       "tintColor": "#FF6D00",
       "category": "entertainment",
-      "versions": []
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-07",
+          "downloadURL": "https://github.com/lockeden0022/ColeHub/releases/download/v1.0.0-debug/colehub-ios-debug.ipa",
+          "localizedDescription": "Bản debug đầu tiên — nguồn phim do admin quản lý, kích hoạt Premium bằng mã.",
+          "minOSVersion": "15.0"
+        }
+      ]
     }
   ]
 }
