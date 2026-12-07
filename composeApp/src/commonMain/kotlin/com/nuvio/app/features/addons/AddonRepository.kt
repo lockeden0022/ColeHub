@@ -73,6 +73,9 @@ object AddonRepository {
     init {
         // ColeHub: admin-controlled sources replace user-managed addons.
         com.nuvio.app.core.config.managedSourcesApplier = { urls -> applyManagedSources(urls) }
+        // Apply cached sources immediately so content works offline / before first fetch.
+        val cached = com.nuvio.app.core.config.ColeHubRemoteConfig.state.value.sources
+        if (cached.isNotEmpty()) applyManagedSources(cached)
     }
 
     /** Replaces all locally stored addons with the admin-provided source list. */
