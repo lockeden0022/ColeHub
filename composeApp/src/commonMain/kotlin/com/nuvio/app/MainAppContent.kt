@@ -302,6 +302,10 @@ internal fun MainAppContent(
         var pendingTrackingRemoval by remember { mutableStateOf<PendingTrackingMembershipRemoval?>(null) }
         val trackingListsUpdateFailedMessage = stringResource(Res.string.tracking_lists_update_failed)
         remember { AddonRepository.initialize() }
+        remember {
+            com.nuvio.app.core.config.ColeHubRemoteConfig.refreshInBackground()
+            true
+        }
         val librarySourceMode by remember {
             LibraryRepository.ensureLoaded()
             LibraryRepository.uiState
@@ -751,25 +755,28 @@ internal fun MainAppContent(
                     }
 
                     is AppDeepLink.AddonInstall -> {
-                        activateTab(AppScreenTab.Settings)
-                        navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) {
-                            launchSingleTop = true
-                        }
-                        NuvioToastController.show(getString(Res.string.addons_modal_checking_title))
-                        AddonRepository.initialize()
-                        when (val result = AddonRepository.addAddon(deepLink.manifestUrl)) {
-                            is AddAddonResult.Success -> {
-                                NuvioToastController.show(
-                                    getString(Res.string.addons_modal_success_message, result.manifest.name),
-                                )
+                        // ColeHub: addon installation is disabled — sources are admin-managed.
+                        if (com.nuvio.app.core.build.AppFeaturePolicy.addonsManagementEnabled) {
+                            activateTab(AppScreenTab.Settings)
+                            navController.navigate(AddonsSettingsRoute(addonsSettingsTitle)) {
+                                launchSingleTop = true
                             }
+                            NuvioToastController.show(getString(Res.string.addons_modal_checking_title))
+                            AddonRepository.initialize()
+                            when (val result = AddonRepository.addAddon(deepLink.manifestUrl)) {
+                                is AddAddonResult.Success -> {
+                                    NuvioToastController.show(
+                                        getString(Res.string.addons_modal_success_message, result.manifest.name),
+                                    )
+                                }
 
-                            is AddAddonResult.TrackingConsentRequired -> {
-                                AddonRepository.requestTrackingConsent(result.manifest)
-                            }
+                                is AddAddonResult.TrackingConsentRequired -> {
+                                    AddonRepository.requestTrackingConsent(result.manifest)
+                                }
 
-                            is AddAddonResult.Error -> {
-                                NuvioToastController.show(result.message)
+                                is AddAddonResult.Error -> {
+                                    NuvioToastController.show(result.message)
+                                }
                             }
                         }
                         AppDeepLinkRepository.markConsumed(deepLink)

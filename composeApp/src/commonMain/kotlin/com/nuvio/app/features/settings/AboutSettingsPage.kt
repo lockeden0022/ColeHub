@@ -41,6 +41,7 @@ internal fun LazyListScope.aboutSettingsContent(
     onTestUpdateBannerClick: (() -> Unit)?,
     showSupportersContributorsPage: Boolean,
 ) {
+    activationSettingsContent(isTablet = isTablet)
     item {
         val uriHandler = LocalUriHandler.current
         SettingsSection(

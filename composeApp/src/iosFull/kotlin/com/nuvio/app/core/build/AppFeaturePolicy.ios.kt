@@ -1,7 +1,8 @@
 package com.nuvio.app.core.build
 
 actual object AppFeaturePolicy {
-    actual val pluginsEnabled: Boolean = true
+    actual val pluginsEnabled: Boolean = false
+    actual val addonsManagementEnabled: Boolean = false
     actual val supportersContributorsPageEnabled: Boolean = true
     actual val donationActionsEnabled: Boolean = true
     actual val donationProgressEnabled: Boolean = false

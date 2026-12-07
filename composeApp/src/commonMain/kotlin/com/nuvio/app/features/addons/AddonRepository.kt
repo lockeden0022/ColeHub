@@ -70,6 +70,25 @@ object AddonRepository {
     private val activeRefreshJobs = AddonRefreshJobs()
     private val pushJobsByProfile = mutableMapOf<Int, Job>()
 
+    init {
+        // ColeHub: admin-controlled sources replace user-managed addons.
+        com.nuvio.app.core.config.managedSourcesApplier = { urls -> applyManagedSources(urls) }
+    }
+
+    /** Replaces all locally stored addons with the admin-provided source list. */
+    fun applyManagedSources(urls: List<String>) {
+        if (urls.isEmpty()) return
+        val manifestUrls = dedupeManifestUrls(urls)
+        val stored = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
+        if (stored == manifestUrls && initialized) return
+        log.i { "applyManagedSources() — applying ${manifestUrls.size} managed sources" }
+        AddonStorage.saveInstalledAddonUrls(currentProfileId, manifestUrls)
+        AddonStorage.saveAddonEnabledStates(currentProfileId, manifestUrls.associateWith { true })
+        initialized = false
+        _uiState.value = AddonsUiState()
+        initialize()
+    }
+
     fun initialize() {
         val effectiveProfileId = resolveEffectiveProfileId(ProfileRepository.activeProfileId)
         if (initialized) return
