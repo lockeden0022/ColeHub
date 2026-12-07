@@ -79,7 +79,8 @@ object AuthRepository {
                         if (AuthStorage.loadFlag(KEY_HAD_ACCOUNT_SESSION)) {
                             resetAfterLostSession()
                         } else {
-                            _state.value = AuthState.Unauthenticated
+                            // ColeHub: no login wall — everyone starts as a local anonymous user.
+                            signInAnonymously()
                         }
                     }
                     is SessionStatus.Initializing -> {
