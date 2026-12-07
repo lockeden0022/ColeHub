@@ -29,13 +29,25 @@ jobs:
 
   ios:
     runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      KOTLIN_DAEMON_JVMARGS: -Xmx2048M
+      NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
+      NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
+      IOS_CONFIGURATION: Release
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Create empty local.properties
         run: touch local.properties
       - name: Prepare iOS dependencies
@@ -46,3 +58,4 @@ jobs:
         with:
           name: colehub-ios-ipa
           path: build/ios-ipa/*.ipa
+          if-no-files-found: error
