@@ -47,6 +47,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>colehub</string>
+				<string>nuvio</string>
 				<string>stremio</string>
 			</array>
 		</dict>
