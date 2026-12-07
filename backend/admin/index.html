@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ColeHub Admin</title>
+<style>
+  :root {
+    --bg: #0D1021; --card: #161A33; --border: #262B4D;
+    --violet: #7C4DFF; --cyan: #00E5FF; --text: #E8EAF6; --dim: #8B90B8;
+    --red: #FF5252; --green: #4CAF50;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; }
+  .header { padding: 20px 32px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
+  .header h1 { font-size: 22px; background: linear-gradient(90deg, var(--violet), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stats { display: flex; gap: 12px; margin-left: auto; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 16px; text-align: center; }
+  .stat b { font-size: 18px; color: var(--cyan); display: block; }
+  .stat span { font-size: 11px; color: var(--dim); }
+  .tabs { display: flex; gap: 4px; padding: 16px 32px 0; }
+  .tab { padding: 8px 20px; border-radius: 8px 8px 0 0; cursor: pointer; background: transparent; color: var(--dim); border: none; font-size: 14px; }
+  .tab.active { background: var(--card); color: var(--text); }
+  .panel { margin: 0 32px 32px; background: var(--card); border: 1px solid var(--border); border-radius: 0 12px 12px 12px; padding: 24px; }
+  .hidden { display: none; }
+  input, select, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 14px; width: 100%; }
+  input:focus, textarea:focus { outline: none; border-color: var(--violet); }
+  button { background: linear-gradient(90deg, var(--violet), #5E35D1); color: white; border: none; border-radius: 8px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+  button:hover { opacity: 0.85; }
+  button.ghost { background: transparent; border: 1px solid var(--border); color: var(--dim); }
+  button.danger { background: var(--red); }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+  th { text-align: left; color: var(--dim); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .badge.premium { background: rgba(124,77,255,.2); color: var(--violet); }
+  .badge.free { background: rgba(139,144,184,.2); color: var(--dim); }
+  .badge.used { background: rgba(76,175,80,.15); color: var(--green); }
+  .badge.revoked { background: rgba(255,82,82,.15); color: var(--red); }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  .url-list textarea { min-height: 90px; font-family: ui-monospace, monospace; font-size: 12px; }
+  label { font-size: 13px; color: var(--dim); display: block; margin-bottom: 4px; }
+  .section { margin-bottom: 28px; }
+  .section h3 { font-size: 15px; margin-bottom: 12px; color: var(--cyan); }
+  #login { max-width: 380px; margin: 15vh auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px; }
+  #login h2 { margin-bottom: 20px; font-size: 20px; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--cyan); border-radius: 10px; padding: 12px 20px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .copyable { cursor: pointer; }
+  .copyable:hover { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h2>ColeHub Admin</h2>
+  <label>Admin token</label>
+  <input type="password" id="token-input" placeholder="Nhập admin token">
+  <div style="height:14px"></div>
+  <button onclick="login()" style="width:100%">Đăng nhập</button>
+</div>
+
+<div id="app" class="hidden">
+  <div class="header">
+    <h1>ColeHub Admin</h1>
+    <div class="stats">
+      <div class="stat"><b id="st-installs">–</b><span>Thiết bị</span></div>
+      <div class="stat"><b id="st-premium">–</b><span>Premium</span></div>
+      <div class="stat"><b id="st-codes">–</b><span>Mã còn lại</span></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('sources', this)">Nguồn phim</button>
+    <button class="tab" onclick="switchTab('codes', this)">Mã kích hoạt</button>
+    <button class="tab" onclick="switchTab('users', this)">Thành viên</button>
+  </div>
+
+  <div class="panel" id="tab-sources">
+    <div class="grid2">
+      <div class="section url-list">
+        <h3>Nguồn Free</h3>
+        <label>Manifest URL của addon — mỗi dòng 1 URL (https)</label>
+        <textarea id="src-free"></textarea>
+      </div>
+      <div class="section url-list">
+        <h3>Nguồn Premium</h3>
+        <label>Premium nhận cả nguồn Free — chỉ thêm nguồn riêng Premium ở đây</label>
+        <textarea id="src-premium"></textarea>
+      </div>
+    </div>
+    <button onclick="saveSources()">Lưu nguồn</button>
+    <p style="margin-top:10px;font-size:12px;color:var(--dim)">Mọi thiết bị nhận cấu hình mới ngay lần mở app tiếp theo — không cần phát hành bản mới.</p>
+  </div>
+
+  <div class="panel hidden" id="tab-codes">
+    <div class="section">
+      <h3>Tạo mã mới</h3>
+      <div class="row">
+        <input type="number" id="code-count" value="1" min="1" max="100" style="width:80px">
+        <input type="text" id="code-note" placeholder="Ghi chú (tên người donate…)" style="flex:1">
+        <input type="date" id="code-expires" style="width:160px" title="Ngày hết hạn (trống = vĩnh viễn)">
+        <button onclick="genCodes()">Tạo mã</button>
+      </div>
+    </div>
+    <div class="section">
+      <h3>Danh sách mã</h3>
+      <table>
+        <thead><tr><th>Mã</th><th>Ghi chú</th><th>Trạng thái</th><th>Dùng bởi</th><th>Hết hạn</th><th></th></tr></thead>
+        <tbody id="codes-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="tab-users">
+    <table>
+      <thead><tr><th>Install ID</th><th>Tier</th><th>Hoạt động cuối</th><th>Ghi chú</th><th>Hành động</th></tr></thead>
+      <tbody id="users-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let TOKEN = localStorage.getItem('colehub_admin_token') || '';
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, ...(opts.headers || {}) }
+  });
+  if (res.status === 401) { logout(); throw new Error('unauthorized'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function login() {
+  TOKEN = document.getElementById('token-input').value.trim();
+  localStorage.setItem('colehub_admin_token', TOKEN);
+  boot();
+}
+function logout() {
+  localStorage.removeItem('colehub_admin_token');
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+}
+
+async function boot() {
+  try {
+    await api('/api/admin/stats');
+  } catch { logout(); return; }
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  refreshAll();
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['sources','codes','users'].forEach(n =>
+    document.getElementById('tab-' + n).classList.toggle('hidden', n !== name));
+}
+
+async function refreshAll() {
+  const stats = await api('/api/admin/stats').catch(() => null);
+  if (stats) {
+    document.getElementById('st-installs').textContent = stats.installs;
+    document.getElementById('st-premium').textContent = stats.premium;
+    document.getElementById('st-codes').textContent = stats.codes_available;
+  }
+  const src = await api('/api/admin/sources').catch(() => null);
+  if (src) {
+    document.getElementById('src-free').value = (src.free || []).join('\n');
+    document.getElementById('src-premium').value = (src.premium || []).join('\n');
+  }
+  loadCodes(); loadUsers();
+}
+
+async function saveSources() {
+  const parse = id => document.getElementById(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  try {
+    await api('/api/admin/sources', { method: 'PUT', body: JSON.stringify({ free: parse('src-free'), premium: parse('src-premium') }) });
+    toast('Đã lưu nguồn');
+  } catch (e) { toast('Lỗi: ' + e.message); }
+}
+
+async function genCodes() {
+  const count = document.getElementById('code-count').value;
+  const note = document.getElementById('code-note').value;
+  const expires = document.getElementById('code-expires').value;
+  try {
+    const data = await api('/api/admin/codes', { method: 'POST', body: JSON.stringify({ count, note, expires_at: expires || null }) });
+    toast('Đã tạo: ' + data.codes.join(', '));
+    if (navigator.clipboard) navigator.clipboard.writeText(data.codes.join('\n'));
+    loadCodes();
+  } catch (e) { toast('Lỗi: ' + e.message); }
+}
+
+async function loadCodes() {
+  const data = await api('/api/admin/codes').catch(() => null);
+  if (!data) return;
+  document.getElementById('codes-body').innerHTML = data.codes.map(c => {
+    const status = c.revoked ? '<span class="badge revoked">Đã thu hồi</span>'
+      : c.redeemed_by ? '<span class="badge used">Đã dùng</span>'
+      : '<span class="badge premium">Còn hiệu lực</span>';
+    return `<tr>
+      <td class="mono copyable" onclick="navigator.clipboard.writeText('${c.code}');toast('Đã copy')" title="Click để copy">${c.code}</td>
+      <td>${esc(c.note)}</td><td>${status}</td>
+      <td class="mono">${c.redeemed_by ? esc(c.redeemed_by.slice(0,13)) + '…' : ''}</td>
+      <td>${c.expires_at || 'vĩnh viễn'}</td>
+      <td>${!c.revoked && !c.redeemed_by ? `<button class="small danger" onclick="revoke('${c.code}')">Thu hồi</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function revoke(code) {
+  if (!confirm('Thu hồi mã ' + code + '?')) return;
+  await api(`/api/admin/codes/${code}/revoke`, { method: 'POST' }).catch(e => toast(e.message));
+  loadCodes();
+}
+
+async function loadUsers() {
+  const data = await api('/api/admin/installs').catch(() => null);
+  if (!data) return;
+  document.getElementById('users-body').innerHTML = data.installs.map(u => `<tr>
+    <td class="mono copyable" onclick="navigator.clipboard.writeText('${u.id}');toast('Đã copy')" title="${esc(u.id)}">${esc(u.id.slice(0,13))}…</td>
+    <td><span class="badge ${u.tier}">${u.tier}</span></td>
+    <td>${u.last_seen}</td>
+    <td>${esc(u.note)}</td>
+    <td>
+      ${u.tier !== 'premium' ? `<button class="small" onclick="setTier('${u.id}','premium')">→ Premium</button>` : `<button class="small ghost" onclick="setTier('${u.id}','free')">→ Free</button>`}
+      <button class="small danger" onclick="banUser('${u.id}', ${u.banned ? 0 : 1})">${u.banned ? 'Bỏ ban' : 'Ban'}</button>
+    </td>
+  </tr>`).join('');
+}
+
+async function setTier(id, tier) {
+  await api(`/api/admin/installs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ tier }) }).catch(e => toast(e.message));
+  toast('Đã cập nhật tier'); loadUsers();
+}
+async function banUser(id, banned) {
+  await api(`/api/admin/installs/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ banned }) }).catch(e => toast(e.message));
+  toast(banned ? 'Đã ban thiết bị' : 'Đã bỏ ban'); loadUsers();
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+document.getElementById('token-input').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+if (TOKEN) boot();
+</script>
+</body>
+</html>

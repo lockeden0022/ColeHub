@@ -1,0 +1,12 @@
+name = "colehub-api"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./admin"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "CONFIG"
+id = "d270347247314aa6b781fff383f18a03"
