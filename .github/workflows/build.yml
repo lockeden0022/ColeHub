@@ -34,7 +34,7 @@ jobs:
       KOTLIN_DAEMON_JVMARGS: -Xmx2048M
       NUVIO_GRADLE_JVMARGS: -Xmx4608M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M
       NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx4608M
-      IOS_CONFIGURATION: Release
+      IOS_CONFIGURATION: Debug
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
