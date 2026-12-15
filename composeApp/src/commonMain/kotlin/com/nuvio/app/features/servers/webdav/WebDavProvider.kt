@@ -23,6 +23,8 @@ import com.nuvio.app.features.servers.ServerSignIn
 import com.nuvio.app.features.servers.ServerTitle
 import com.nuvio.app.features.servers.ServerTitleQuery
 import com.nuvio.app.features.tracking.TrackingExternalIds
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
@@ -47,6 +49,7 @@ internal class WebDavProvider : ServerProvider {
         ServerCapability.EXTERNAL_ID_LOOKUP,
     )
 
+    private val scanCacheLock = SynchronizedObject()
     private val scanCache = mutableMapOf<String, Pair<Long, List<WebDavIndexItem>>>()
 
     // -- Sign-in ---------------------------------------------------------------
@@ -250,7 +253,7 @@ internal class WebDavProvider : ServerProvider {
     private suspend fun scanLibrary(session: ServerSession, libraryId: String): List<WebDavIndexItem> {
         val key = session.connection.id + "|" + libraryId
         val now = Clock.System.now().toEpochMilliseconds()
-        synchronized(scanCache) {
+        synchronized(scanCacheLock) {
             scanCache[key]?.takeIf { now - it.first < SCAN_TTL_MS }?.let { return it.second }
         }
         val client = client(session)
@@ -267,7 +270,7 @@ internal class WebDavProvider : ServerProvider {
                 items += WebDavIndexItem(path, kind, WebDavFileNameParser.parseTitleYear(entry.name))
             }
         }
-        synchronized(scanCache) { scanCache[key] = now to items }
+        synchronized(scanCacheLock) { scanCache[key] = now to items }
         return items
     }
 
