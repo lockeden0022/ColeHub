@@ -253,9 +253,10 @@ internal class WebDavProvider : ServerProvider {
     private suspend fun scanLibrary(session: ServerSession, libraryId: String): List<WebDavIndexItem> {
         val key = session.connection.id + "|" + libraryId
         val now = Clock.System.now().toEpochMilliseconds()
-        synchronized(scanCacheLock) {
-            scanCache[key]?.takeIf { now - it.first < SCAN_TTL_MS }?.let { return it.second }
+        val cached = synchronized(scanCacheLock) {
+            scanCache[key]?.takeIf { now - it.first < SCAN_TTL_MS }?.second
         }
+        if (cached != null) return cached
         val client = client(session)
         val entries = client.list(libraryId)
         val libraryKind = session.connection.libraries.firstOrNull { it.id == libraryId }?.kind ?: ServerMediaKind.MIXED
